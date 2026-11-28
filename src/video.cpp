@@ -4,7 +4,7 @@ namespace downloader {
 
 int downloadVideo(const std::string& url) {
     if (!requireTool("yt-dlp")) return 1;
-    if (!requireTool("ffmpeg", "required for merging video+audio")) return 1;
+    if (!requireFfmpeg("required for merging video+audio")) return 1;
 
     std::string dir = downloadDir("video");
     if (dir.empty()) return 1;

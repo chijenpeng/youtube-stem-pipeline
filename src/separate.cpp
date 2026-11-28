@@ -29,7 +29,7 @@ fs::path singleWav(const fs::path& dir) {
 // model can be swapped by editing stem-model.conf without rebuilding.
 int downloadSeparate(const std::string& url) {
     if (!requireTool("yt-dlp")) return 1;
-    if (!requireTool("ffmpeg", "yt-dlp needs it to convert audio to wav")) return 1;
+    if (!requireFfmpeg("yt-dlp needs it to convert audio to wav")) return 1;
 
     std::string base = downloadDir("separate");
     if (base.empty()) return 1;
