@@ -4,6 +4,7 @@ namespace downloader {
 
 int downloadAudio(const std::string& url) {
     if (!requireTool("yt-dlp")) return 1;
+    if (!requireFfmpeg("yt-dlp needs it to convert audio to wav")) return 1;
 
     std::string dir = downloadDir("audio");
     if (dir.empty()) return 1;

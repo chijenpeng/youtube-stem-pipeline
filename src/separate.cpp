@@ -29,7 +29,7 @@ fs::path singleWav(const fs::path& dir) {
 // model can be swapped by editing stem-model.conf without rebuilding.
 int downloadSeparate(const std::string& url) {
     if (!requireTool("yt-dlp")) return 1;
-    if (!requireTool("ffmpeg", "yt-dlp needs it to convert audio to wav")) return 1;
+    if (!requireFfmpeg("yt-dlp needs it to convert audio to wav")) return 1;
 
     std::string base = downloadDir("separate");
     if (base.empty()) return 1;
@@ -52,7 +52,11 @@ int downloadSeparate(const std::string& url) {
 
     // The stems come out at 44.1 kHz (the models' rate), so ask ffmpeg for the
     // same rate here and all three files in the folder match.
-    if (runYtDlp("-x --audio-format wav --postprocessor-args \"ExtractAudio:-ar 44100\"", staging.string(), url) != 0) {
+    // --no-playlist: a link copied from inside a playlist or Mix carries
+    // &list=..., and yt-dlp would otherwise fetch every song in it.
+    const std::string options =
+        "--no-playlist -x --audio-format wav --postprocessor-args \"ExtractAudio:-ar 44100\"";
+    if (runYtDlp(options, staging.string(), url) != 0) {
         std::cerr << "Failed to download audio." << std::endl;
         fs::remove_all(staging, ec);
         return 1;
@@ -61,6 +65,7 @@ int downloadSeparate(const std::string& url) {
     fs::path wav = singleWav(staging);
     if (wav.empty()) {
         std::cerr << "Expected exactly one .wav in " << staging << "." << std::endl;
+        fs::remove_all(staging, ec);
         return 1;
     }
 
@@ -69,6 +74,7 @@ int downloadSeparate(const std::string& url) {
     fs::create_directories(songDir, ec);
     if (ec) {
         std::cerr << "Failed to create " << songDir << ": " << ec.message() << std::endl;
+        fs::remove_all(staging, ec);
         return 1;
     }
 
@@ -76,6 +82,7 @@ int downloadSeparate(const std::string& url) {
     fs::rename(wav, original, ec);
     if (ec) {
         std::cerr << "Failed to move " << wav << " to " << original << ": " << ec.message() << std::endl;
+        fs::remove_all(staging, ec);
         return 1;
     }
     fs::remove_all(staging, ec);

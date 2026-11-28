@@ -77,6 +77,31 @@ inline bool requireTool(const std::string& tool, const std::string& why = "") {
     return false;
 }
 
+// True if ffmpeg and ffprobe both start. yt-dlp reports a binary that exists but
+// crashes on launch as "not found", which hides the real problem.
+inline bool ffmpegRuns() {
+    return std::system("ffmpeg -version > /dev/null 2>&1 && ffprobe -version > /dev/null 2>&1") == 0;
+}
+
+// Like requireTool("ffmpeg"), but also checks that it actually runs. A Homebrew
+// upgrade of a library ffmpeg links against (x265, zstd, ...) can leave the old
+// ffmpeg pointing at a deleted .dylib; reinstalling relinks it.
+inline bool requireFfmpeg(const std::string& why) {
+    if (!requireTool("ffmpeg", why)) return false;
+    if (ffmpegRuns()) return true;
+
+    std::cerr << "ffmpeg is installed but fails to start (usually a Homebrew upgrade "
+                 "replaced a library it depends on)." << std::endl;
+    if (std::system("command -v brew > /dev/null 2>&1") == 0) {
+        std::cout << "Reinstalling ffmpeg with Homebrew..." << std::endl;
+        std::system("brew upgrade ffmpeg || brew reinstall ffmpeg");
+        if (ffmpegRuns()) return true;
+    }
+    std::cerr << "ffmpeg still won't start. Run `ffmpeg -version` to see the error, "
+                 "then try: brew reinstall ffmpeg" << std::endl;
+    return false;
+}
+
 // Runs cmd and returns its stdout with trailing whitespace stripped.
 inline std::string commandOutput(const std::string& cmd) {
     std::string out;

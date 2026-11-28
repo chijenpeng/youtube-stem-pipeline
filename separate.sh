@@ -34,6 +34,19 @@ mkdir -p "$out"
 
 echo "separate.sh: backend=$backend model=$model device=$device"
 
+# Every engine's executable is named after its backend. Say what to do when it
+# is missing instead of failing with a bare "no such file or directory".
+engine="$venvs/$backend/bin/$backend"
+if [[ "$backend" == (pymss|demucs|audio-separator) && ! -x "$engine" ]]; then
+    echo "separate.sh: the $backend engine is not installed (no $engine)." >&2
+    if [[ "$backend" == audio-separator ]]; then
+        echo "separate.sh: setup.sh does not install it; see the README, or switch backend in stem-model.conf." >&2
+    else
+        echo "separate.sh: run ./setup.sh to install it." >&2
+    fi
+    exit 1
+fi
+
 case "$backend" in
     pymss)
         # MLX engine (fastest on Apple Silicon). device=mlx runs the whole model
@@ -58,9 +71,12 @@ esac
 # Each backend names its stems differently (vocals/no_vocals, Vocals/Instrumental,
 # vocals/other). Whatever mentions vocals is the vocal stem; the rest is the
 # instrumental. "no_vocals" is matched before the generic "vocal" pattern.
+# pymss and audio-separator start the file name with the song title, which can
+# itself contain "other" or "vocal" ("Another Love"), so only the rest is matched.
 voc=""; inst=""
 for f in "$tmp"/**/*.wav(N); do
-    case "${f:t:l}" in
+    stem="${f:t:l}"
+    case "${stem#${name:l}}" in
         *no_vocals*|*instrumental*|*other*) inst="$f" ;;
         *vocal*)                            voc="$f" ;;
     esac

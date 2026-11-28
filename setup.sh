@@ -66,10 +66,16 @@ venvs=""
 venvs="${venvs:-$here/.venvs}"
 mkdir -p "$venvs"
 
+# A venv symlinked from a folder that has since moved or been deleted looks
+# "not installed", but `python -m venv` then fails with "File exists" on the
+# dead link. Remove the link so a fresh venv can take its place.
+unlink_if_dangling() { [[ -L "$1" && ! -e "$1" ]] && rm "$1"; }
+
 step "Separation engine: pymss (MLX, Apple GPU) -> $venvs/pymss"
 if [[ -x "$venvs/pymss/bin/pymss" ]]; then
     ok "already installed"
 else
+    unlink_if_dangling "$venvs/pymss"
     "$py" -m venv "$venvs/pymss" || fail "could not create venv"
     "$venvs/pymss/bin/python" -m pip install -q --upgrade pip
     "$venvs/pymss/bin/python" -m pip install -q pymss || fail "pip install pymss failed"
@@ -80,6 +86,7 @@ step "Separation engine: demucs (backup option) -> $venvs/demucs"
 if [[ -x "$venvs/demucs/bin/demucs" ]]; then
     ok "already installed"
 else
+    unlink_if_dangling "$venvs/demucs"
     "$py" -m venv "$venvs/demucs" || fail "could not create venv"
     "$venvs/demucs/bin/python" -m pip install -q --upgrade pip
     "$venvs/demucs/bin/python" -m pip install -q demucs || fail "pip install demucs failed"
